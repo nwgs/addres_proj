@@ -50,6 +50,7 @@ public final class Story {
         if (!unreachable.isEmpty()) {
             throw new IllegalArgumentException("Unreachable scenes: " + unreachable);
         }
+
         // Проверяем, что из каждой сцены есть путь к какой-либо концовке.
         Set<String> canFinish = new HashSet<>();
         for (Scene scene : scenes.values()) {
@@ -75,6 +76,11 @@ public final class Story {
         public final String title;
         public final String text;
         public final String background;
+        // Пути к аудиофайлам (необязательные поля)
+        public final String music;
+        public final String sound;
+        // Список кадров кат-сцены, которые проигрываются перед основным текстом сцены
+        public final List<CutsceneFrame> cutscene = new ArrayList<>();
         public final List<Choice> choices = new ArrayList<>();
 
         Scene(JsonValue row) {
@@ -83,9 +89,41 @@ public final class Story {
             title = row.getString("title");
             text = row.getString("text");
             background = row.getString("background", "");
-            for (JsonValue choice : row.get("choices")) {
-                choices.add(new Choice(choice.getString("label"), choice.getString("next")));
+            music = row.getString("music", "");
+            sound = row.getString("sound", "");
+
+            JsonValue cutsceneArray = row.get("cutscene");
+            if (cutsceneArray != null) {
+                for (JsonValue frame : cutsceneArray) {
+                    cutscene.add(new CutsceneFrame(
+                        frame.getString("image", ""),
+                        frame.getString("text", ""),
+                        frame.getString("sound", ""),
+                        frame.getFloat("duration", 1.0f)
+                    ));
+                }
             }
+
+            JsonValue choicesArray = row.get("choices");
+            if (choicesArray != null) {
+                for (JsonValue choice : choicesArray) {
+                    choices.add(new Choice(choice.getString("label"), choice.getString("next")));
+                }
+            }
+        }
+    }
+
+    public static final class CutsceneFrame {
+        public final String image;
+        public final String text;
+        public final String sound;
+        public final float duration;
+
+        CutsceneFrame(String image, String text, String sound, float duration) {
+            this.image = image;
+            this.text = text;
+            this.sound = sound;
+            this.duration = duration;
         }
     }
 

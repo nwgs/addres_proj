@@ -1,0 +1,20 @@
+apply plugin: 'application'
+application { mainClass = 'ru.gameschool.address.DesktopLauncher' }
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+}
+sourceSets.main.resources.srcDirs = [rootProject.file('assets')]
+run {
+    workingDir = rootProject.file('assets')
+    if (System.getProperty('os.name').toLowerCase().contains('mac')) jvmArgs '-XstartOnFirstThread'
+}
+tasks.register('verifyStory', JavaExec) {
+    dependsOn classes
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = application.mainClass.get()
+    args '--verify-story'
+    workingDir = rootProject.file('assets')
+}
+dependencies { runtimeOnly "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-desktop" }

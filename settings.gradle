@@ -1,0 +1,6 @@
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+rootProject.name = 'po-adresu'
+include 'core', 'lwjgl3'
+// Desktop builds work without the Android SDK. Enable Android explicitly.
+if (providers.gradleProperty('android').orNull == 'true') include 'android'
+

@@ -1,0 +1,41 @@
+plugins { id 'com.android.application' version '8.9.3' }
+android {
+    namespace 'ru.gameschool.address'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'ru.gameschool.address'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+    }
+    sourceSets.main {
+        manifest.srcFile 'AndroidManifest.xml'
+        assets.srcDirs = [rootProject.file('assets')]
+        jniLibs.srcDirs = [layout.buildDirectory.dir('natives')]
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
+configurations { natives }
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion"
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a"
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a"
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86_64"
+}
+tasks.register('extractNatives') {
+    inputs.files configurations.natives
+    outputs.dir layout.buildDirectory.dir('natives')
+    doLast {
+        configurations.natives.files.each { jar ->
+            def abi = ['arm64-v8a', 'armeabi-v7a', 'x86_64'].find { jar.name.contains("natives-$it") }
+            copy { from zipTree(jar); into layout.buildDirectory.dir("natives/$abi"); include '*.so' }
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn 'extractNatives' }
+
+dependencies { natives "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-arm64-v8a" }
+dependencies { natives "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-armeabi-v7a" }
+dependencies { natives "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-x86_64" }

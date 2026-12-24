@@ -31,24 +31,18 @@ public class AddressGame extends ApplicationAdapter {
     private static final int WIDTH = 960;
     private static final int HEIGHT = 600;
     private static final String SAVE_KEY = "scene";
-
     private Stage stage;
+    private Movie movie;
+    private Story.Scene movieScene;
+    private Image movieImage;
+    private float buffering;
     private Story story;
     private Preferences save;
-
     private Texture pixel;
     private Texture backdrop;
-
-    // Аудио ресурсы
     private Music currentMusic;
     private String currentMusicPath = "";
     private Sound currentSound;
-
-    // Состояние авто-проигрывания кат-сцены
-    private Story.Scene activeCutscene;
-    private int activeCutsceneIndex = -1;
-    private float cutsceneTimer = 0f;
-
     private BitmapFont body;
     private BitmapFont heading;
     private BitmapFont small;
@@ -122,7 +116,6 @@ public class AddressGame extends ApplicationAdapter {
         settings.size = size;
         settings.minFilter = Texture.TextureFilter.Linear;
         settings.magFilter = Texture.TextureFilter.Linear;
-        // Лёгкая обводка/тень улучшает читаемость текста поверх фона без рамок
         settings.shadowOffsetX = 1;
         settings.shadowOffsetY = 2;
         settings.shadowColor = new Color(0, 0, 0, 0.75f);
@@ -138,9 +131,6 @@ public class AddressGame extends ApplicationAdapter {
             .tint(Color.valueOf(hex));
     }
 
-    /**
-     * Управление фоновой музыкой. Если трек уже играет, не перезапускает его.
-     */
     private void playMusic(String path) {
         if (path == null || path.isEmpty()) return;
         if (path.equals(currentMusicPath)) return;
@@ -167,9 +157,6 @@ public class AddressGame extends ApplicationAdapter {
         }
     }
 
-    /**
-     * Воспроизведение короткого звукового эффекта (SFX).
-     */
     private void playSound(String path) {
         if (path == null || path.isEmpty()) return;
         if (currentSound != null) {
@@ -190,9 +177,6 @@ public class AddressGame extends ApplicationAdapter {
         }
     }
 
-    /**
-     * Заменяет фоновое изображение на весь экран.
-     */
     private void setBackground(String backgroundPath) {
         if (backdrop != null) {
             backdrop.dispose();
@@ -211,12 +195,6 @@ public class AddressGame extends ApplicationAdapter {
         }
     }
 
-    /**
-     * Строит схему визуальной новеллы:
-     * - Сверху без рамки: Название и под ним Локация
-     * - По центру: Открытый фон
-     * - Снизу: Полоска с текстом и выборами
-     */
     private void buildNovelLayout(String title, String location, String background, String text, Runnable populateButtons) {
         stage.clear();
         setBackground(background);
@@ -225,7 +203,6 @@ public class AddressGame extends ApplicationAdapter {
         root.setFillParent(true);
         stage.addActor(root);
 
-        // 1. ВЕРХНЯЯ ЧАСТЬ (без рамки: название и локация)
         Table header = new Table();
         header.top().pad(18, 28, 0, 28);
 
@@ -241,15 +218,13 @@ public class AddressGame extends ApplicationAdapter {
 
         root.add(header).growX().top().row();
 
-        // 2. СЕРЕДИНА (пустое пространство, чтобы был виден фон)
         root.add().grow().row();
 
-        // 3. НИЖНЯЯ ПОЛОСКА (текст слева + кнопки выбора справа)
         Table bottomBar = new Table();
         bottomBar.background(tint("10171cd9"));
         bottomBar.pad(14, 24, 14, 24);
 
-        // Текст сцены с прокруткой, если он очень длинный
+        // текст сцены с прокруткой, если он очень длинный
         Label textLabel = new Label(text, new Label.LabelStyle(body, Color.valueOf("e8ecee")));
         textLabel.setWrap(true);
         textLabel.setAlignment(Align.topLeft);
@@ -264,22 +239,17 @@ public class AddressGame extends ApplicationAdapter {
 
         bottomBar.add(textScroll).width(560).height(155).top().left().padRight(20);
 
-        // Колонка для кнопок выбора
+        // колонка для кнопок выбора
         Table choicesTable = new Table();
         choicesTable.top().right();
         if (populateButtons != null) {
             choicesTable.defaults().width(310).minHeight(38).padBottom(6).right();
             populateButtons.run();
-            // Примечание: кнопки добавляются через helper addChoiceButton внутри переданного Runnable
-            // Для удобства пересоздадим через отдельный метод ниже.
-        }
 
-        // Оставляем базовый layout как основной контейнер в методе ниже
+        }
     }
 
-    /**
-     * Основной метод отрисовки сцены с передачей Table для кнопок.
-     */
+
     private Table createNovelLayout(String title, String location, String background, String text) {
         stage.clear();
         setBackground(background);
@@ -288,7 +258,7 @@ public class AddressGame extends ApplicationAdapter {
         root.setFillParent(true);
         stage.addActor(root);
 
-        // ВЕРХ: Название и локация без рамки
+        // сверху Название и локация без рамки
         Table header = new Table();
         header.top().pad(16, 28, 0, 28);
 
@@ -304,10 +274,10 @@ public class AddressGame extends ApplicationAdapter {
 
         root.add(header).growX().top().row();
 
-        // ЦЕНТР: открытый фон
+        // в центре открытый фон
         root.add().grow().row();
 
-        // НИЗ: полупрозрачная полоска с текстом и выборами
+        // снизу полупрозрачная полоска с текстом и выборами
         Table bottomBar = new Table();
         bottomBar.background(tint("0e151ae0"));
         bottomBar.pad(14, 24, 14, 24);
@@ -356,7 +326,7 @@ public class AddressGame extends ApplicationAdapter {
 
     private void menu() {
         Table choices = createNovelLayout(
-            "По адресу",
+            "Addresatus Incognitus",
             "ИНТЕРАКТИВНЫЙ ТРИЛЛЕР",
             "backGrounds/park1.png",
             "По дороге со смены ты находишь в парке чужой паспорт. До адреса из документа всего два квартала."
@@ -381,47 +351,82 @@ public class AddressGame extends ApplicationAdapter {
         save.putString(SAVE_KEY, id);
         save.flush();
 
-        // Включаем музыку и звук сцены, если указаны в story.json
+        // Видео имеет свою звуковую дорожку. Не запускаем одновременно MP3 и кадры.
+        if (!scene.video.isEmpty()) {
+            if (currentSound != null) currentSound.stop();
+            if (currentMusic != null) currentMusic.stop();
+            currentMusicPath = "";
+            movieScene = scene;
+            movie = new Movie();
+            buffering = 0;
+            try {
+                movie.start(scene.video);
+                stage.clear();
+                movieImage = new Image();
+                movieImage.setScaling(Scaling.fit);
+                movieImage.setBounds(0, 0, WIDTH, HEIGHT);
+                stage.addActor(movieImage);
+                Table controls = new Table();
+                controls.setBounds(WIDTH - 190, 12, 180, 44);
+                controls.defaults().size(170, 40);
+                addChoiceButton(controls, "Пропустить", () -> finishMovie());
+                stage.addActor(controls);
+                return;
+            } catch (Exception | LinkageError error) {
+                Gdx.app.error("Video", scene.video, error);
+                finishMovie();
+                return;
+            }
+        }
+        openDialogue(scene);
+    }
+
+    private void openDialogue(Story.Scene scene) {
         playMusic(scene.music);
         playSound(scene.sound);
-
-        // Если у сцены есть кат-сцена — сначала показываем её по кадрам
-        if (!scene.cutscene.isEmpty()) {
-            showCutsceneFrame(scene, 0);
-        } else {
-            renderMainScene(scene);
-        }
+        renderMainScene(scene);
     }
 
-    private void showCutsceneFrame(Story.Scene scene, int frameIndex) {
-        if (frameIndex >= scene.cutscene.size()) {
-            activeCutscene = null;
-            activeCutsceneIndex = -1;
-            renderMainScene(scene);
+    private void updateMovie(float delta) {
+        try {
+            Texture texture = movie.frame();
+            if (movie.finished) {
+                finishMovie();
+                return;
+            }
+            // При ошибке декодирования не запускаем альтернативный проигрыватель.
+            if (texture == null) {
+                buffering += delta;
+                if (buffering > 5) finishMovie();
+                return;
+            }
+            buffering = 0;
+            if (movieImage.getDrawable() == null ||
+                ((TextureRegionDrawable) movieImage.getDrawable()).getRegion().getTexture() != texture) {
+                movieImage.setDrawable(new TextureRegionDrawable(texture));
+            }
+        } catch (Exception | LinkageError error) {
+            Gdx.app.error("Video", movieScene.video, error);
+            finishMovie();
             return;
         }
-        activeCutscene = scene;
-        activeCutsceneIndex = frameIndex;
-
-        Story.CutsceneFrame frame = scene.cutscene.get(frameIndex);
-        cutsceneTimer = frame.duration > 0 ? frame.duration : 1.0f;
-
-        if (!frame.sound.isEmpty()) {
-            playSound(frame.sound);
-        }
-        String bg = !frame.image.isEmpty() ? frame.image : scene.background;
-        Table choices = createNovelLayout(scene.title, scene.location, bg, frame.text);
-
-        addChoiceButton(choices, "Пропустить", () -> {
-            activeCutscene = null;
-            activeCutsceneIndex = -1;
-            renderMainScene(scene);
-        });
     }
 
+    private void finishMovie() {
+        if (movie == null) return;
+        Story.Scene scene = movieScene;
+        Movie old = movie;
+        movie = null;
+        movieScene = null;
+        movieImage = null;
+        old.dispose();
+        openDialogue(scene);
+    }
+
+    @Override public void pause() { if (movie != null) movie.pause(); }
+    @Override public void resume() { if (movie != null) movie.resume(); }
+
     private void renderMainScene(Story.Scene scene) {
-        activeCutscene = null;
-        activeCutsceneIndex = -1;
         Table choices = createNovelLayout(scene.title, scene.location, scene.background, scene.text);
         for (Story.Choice choice : scene.choices) {
             addChoiceButton(choices, choice.label, () -> showScene(choice.next));
@@ -435,14 +440,7 @@ public class AddressGame extends ApplicationAdapter {
     @Override
     public void render() {
         float delta = Gdx.graphics.getDeltaTime();
-
-        // Автоматическое переключение кадров кат-сцены по таймеру
-        if (activeCutscene != null && activeCutsceneIndex >= 0) {
-            cutsceneTimer -= delta;
-            if (cutsceneTimer <= 0f) {
-                showCutsceneFrame(activeCutscene, activeCutsceneIndex + 1);
-            }
-        }
+        if (movie != null) updateMovie(delta);
 
         Gdx.gl.glClearColor(0.047f, 0.071f, 0.09f, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -457,6 +455,7 @@ public class AddressGame extends ApplicationAdapter {
 
     @Override
     public void dispose() {
+        if (movie != null) movie.dispose();
         stage.dispose();
         if (backdrop != null) backdrop.dispose();
         if (currentMusic != null) currentMusic.dispose();

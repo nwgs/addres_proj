@@ -1,4 +1,5 @@
 dependencies {
+    implementation "com.badlogicgames.gdx-video:gdx-video:$gdxVideoVersion"
     api "com.badlogicgames.gdx:gdx:$gdxVersion"
+    api "com.badlogicgames.gdx:gdx-freetype:$gdxVersion"
 }
-dependencies { api "com.badlogicgames.gdx:gdx-freetype:$gdxVersion" }

@@ -1,6 +1,9 @@
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.10.0'
+}
 rootProject.name = 'po-adresu'
-include 'core', 'lwjgl3'
+include 'core', 'lwjgl3', 'android'
 // Desktop builds work without the Android SDK. Enable Android explicitly.
 if (providers.gradleProperty('android').orNull == 'true') include 'android'
 

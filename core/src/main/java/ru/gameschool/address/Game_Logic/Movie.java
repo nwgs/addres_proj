@@ -1,4 +1,4 @@
-package ru.gameschool.address;
+package ru.gameschool.address.Game_Logic;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
@@ -19,7 +19,6 @@ final class Movie {
     }
 
     Texture frame() {
-        // Декодер обновляется в потоке отрисовки LibGDX.
         player.update();
         return player.isBuffered() ? player.getTexture() : null;
     }

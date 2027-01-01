@@ -6,6 +6,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 
+import ru.gameschool.address.Game_Logic.AddressGame;
+import ru.gameschool.address.Game_Logic.Story;
+
 public class DesktopLauncher {
     public static void main(String[] args) throws Exception {
         if (args.length > 0 && "--verify-story".equals(args[0])) {

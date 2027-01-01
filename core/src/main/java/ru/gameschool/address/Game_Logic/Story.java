@@ -1,4 +1,4 @@
-package ru.gameschool.address;
+package ru.gameschool.address.Game_Logic;
 
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;

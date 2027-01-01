@@ -1,6 +1,6 @@
-package ru.gameschool.address;
+package ru.gameschool.address.Game_Logic;
 
-import com.badlogic.gdx.ApplicationAdapter;
+import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.audio.Music;
@@ -27,9 +27,10 @@ import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 
-public class AddressGame extends ApplicationAdapter {
-    private static final int WIDTH = 960;
-    private static final int HEIGHT = 600;
+import ru.gameschool.address.Resourses.Settings;
+
+
+public class AddressGame extends Game {
     private static final String SAVE_KEY = "scene";
     private Stage stage;
     private Movie movie;
@@ -50,7 +51,7 @@ public class AddressGame extends ApplicationAdapter {
 
     @Override
     public void create() {
-        stage = new Stage(new FitViewport(WIDTH, HEIGHT));
+        stage = new Stage(new FitViewport(Settings.SCR_WIDTH, Settings.SCR_HEIGHT));
         Gdx.input.setInputProcessor(stage);
         save = Gdx.app.getPreferences("po-adresu");
 
@@ -187,7 +188,7 @@ public class AddressGame extends ApplicationAdapter {
                 backdrop = new Texture(Gdx.files.internal(backgroundPath));
                 backdrop.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
                 Image image = new Image(new TextureRegionDrawable(new TextureRegion(backdrop)), Scaling.fill);
-                image.setSize(WIDTH, HEIGHT);
+                image.setSize(Settings.SCR_WIDTH, Settings.SCR_HEIGHT);
                 stage.addActor(image);
             } catch (Exception e) {
                 Gdx.app.error("AddressGame", "Failed to load background: " + backgroundPath, e);
@@ -328,7 +329,7 @@ public class AddressGame extends ApplicationAdapter {
         Table choices = createNovelLayout(
             "Addresatus Incognitus",
             "ИНТЕРАКТИВНЫЙ ТРИЛЛЕР",
-            "backGrounds/park1.png",
+            "",
             "По дороге со смены ты находишь в парке чужой паспорт. До адреса из документа всего два квартала."
         );
 
@@ -364,10 +365,10 @@ public class AddressGame extends ApplicationAdapter {
                 stage.clear();
                 movieImage = new Image();
                 movieImage.setScaling(Scaling.fit);
-                movieImage.setBounds(0, 0, WIDTH, HEIGHT);
+                movieImage.setBounds(0, 0, Settings.SCR_WIDTH, Settings.SCR_HEIGHT);
                 stage.addActor(movieImage);
                 Table controls = new Table();
-                controls.setBounds(WIDTH - 190, 12, 180, 44);
+                controls.setBounds(Settings.SCR_WIDTH - 190, 12, 180, 44);
                 controls.defaults().size(170, 40);
                 addChoiceButton(controls, "Пропустить", () -> finishMovie());
                 stage.addActor(controls);
@@ -408,7 +409,6 @@ public class AddressGame extends ApplicationAdapter {
         } catch (Exception | LinkageError error) {
             Gdx.app.error("Video", movieScene.video, error);
             finishMovie();
-            return;
         }
     }
 
